@@ -1,0 +1,125 @@
+﻿@{
+    ViewData["Title"] = "RAG Chatbot";
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Chatbot</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+
+    <style>
+        #chatBox {
+            height: 400px;
+            overflow-y: scroll;
+            border: 1px solid #ccc;
+            padding: 10px;
+            background: #f8f9fa;
+        }
+
+        .user-msg {
+            text-align: right;
+            margin: 5px;
+        }
+
+        .bot-msg {
+            text-align: left;
+            margin: 5px;
+        }
+
+        .bubble {
+            display: inline-block;
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        .user {
+            background: #0d6efd;
+            color: white;
+        }
+
+        .bot {
+            background: #e9ecef;
+        }
+    </style>
+</head>
+
+<body class="container mt-5">
+    <div class="mb-3">
+        <input type="file" id="fileInput" class="form-control" />
+        <button class="btn btn-success mt-2" onclick="uploadFile()">Upload File</button>
+    </div>
+
+    <h2 class="text-center">RAG Chatbot</h2>
+
+    <div id="chatBox"></div>
+
+    <div class="input-group mt-3">
+        <input type="text" id="question" class="form-control" placeholder="Type your question..." />
+        <button class="btn btn-primary" onclick="sendMessage()">Send</button>
+    </div>
+
+    <script>
+        async function sendMessage() {
+            let input = document.getElementById("question");
+            let question = input.value;
+
+            if (!question) return;
+            addMessage(question, "user");
+
+            input.value = "";
+            let response = await fetch('/api/rag/ask', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(question)
+            });
+
+            let data = await response.json();
+
+            addMessage(data.answer, "bot");
+        }
+
+        function addMessage(text, type) {
+            let chatBox = document.getElementById("chatBox");
+
+            let div = document.createElement("div");
+            div.className = type === "user" ? "user-msg" : "bot-msg";
+
+            let span = document.createElement("span");
+            span.className = "bubble " + (type === "user" ? "user" : "bot");
+            span.innerText = text;
+
+            div.appendChild(span);
+            chatBox.appendChild(div);
+
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+        async function uploadFile() {
+            let fileInput = document.getElementById("fileInput");
+            let file = fileInput.files[0];
+
+            if (!file) {
+                alert("Please select a file");
+                return;
+            }
+
+            let formData = new FormData();
+            formData.append("file", file);
+
+            let response = await fetch('/api/upload/upload', {
+                method: 'POST',
+                body: formData
+            });
+
+            let result = await response.text();
+
+            addMessage("File uploaded & processed", "bot");
+        }
+    </script>
+
+</body>
+</html>
